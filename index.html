@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Star Fighter Ultimate</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+    <div id="ui">
+        <div>SCORE: <span id="scoreVal">0</span></div>
+        <div id="level-display">LEVEL: <span id="levelVal">1</span></div>
+        <div id="health">HEALTH: <span id="healthVal">100</span>%</div>
+    </div>
+    
+    <div id="powerup-alert">⚡ WEAPON OVERCHARGED!</div>
+    
+    <div id="boss-ui">
+        <div id="boss-name">MOTHERSHIP</div>
+        <div class="boss-bar-bg" id="boss-bar-border">
+            <div id="boss-health-fill"></div>
+        </div>
+    </div>
+    
+    <div class="top-right-btns">
+        <div id="sound-btn-ui" class="icon-btn">🔊</div>
+        <div id="pause-btn-ui" class="icon-btn">⏸</div>
+    </div>
+    
+    <div id="level-up-msg">LEVEL UP!</div>
+
+    <div id="controls">
+        <div class="dpad">
+            <div class="m-btn" id="btn-up">▲</div>
+            <div class="m-btn" id="btn-left">◀</div>
+            <div class="m-btn" id="btn-down">▼</div>
+            <div class="m-btn" id="btn-right">▶</div>
+        </div>
+        <div class="m-btn m-btn-fire" id="btn-fire">FIRE</div>
+    </div>
+
+    <div id="menu-start" class="menu-overlay active">
+        <h1>NEON STARFIGHTER</h1>
+        <p>[W][A][S][D] or [Arrows] to Move &nbsp;|&nbsp; [SPACE] to Fire &nbsp;|&nbsp; [P] to Pause</p>
+        <button id="start-btn">Initiate Launch</button>
+    </div>
+
+    <div id="menu-pause" class="menu-overlay">
+        <h1 style="color: #00f3ff;">GAME PAUSED</h1>
+        <p>Awaiting Commands...</p>
+        <div class="btn-group">
+            <button id="resume-btn">Resume</button>
+            <button id="restart-pause-btn" class="btn-danger">Restart</button>
+        </div>
+    </div>
+
+    <div id="menu-gameover" class="menu-overlay">
+        <h1 style="color: #ff0055; text-shadow: 0 0 20px #ff0055;">SHIP DESTROYED</h1>
+        <p style="color: #fff; font-size: 1.5rem;">FINAL SCORE: <span id="finalScoreDisplay" style="color:#00f3ff; font-weight:bold;">0</span></p>
+        <button id="restart-over-btn" class="btn-danger">Deploy New Ship</button>
+    </div>
+
+    <canvas id="gameCanvas"></canvas>
+
+    <script src="script.js"></script>
+</body>
+</html>
