@@ -1,7 +1,18 @@
 const canvas = document.getElementById('gameCanvas');
 const ctx = canvas.getContext('2d');
-canvas.width = window.innerWidth;
-canvas.height = window.innerHeight;
+
+// --- Global Resize Logic ---
+function resize() {
+    canvas.width = window.innerWidth;
+    canvas.height = window.innerHeight;
+    
+    // Ship ko hamesha controls se upar center mein rakhne ke liye
+    if (typeof player !== 'undefined') {
+        player.x = canvas.width / 2;
+        player.y = canvas.height - 180; 
+    }
+}
+window.addEventListener('resize', resize);
 
 const uiScore = document.getElementById('scoreVal');
 const uiHealth = document.getElementById('healthVal');
@@ -36,8 +47,14 @@ let soundEnabled = true;
 const soundBtn = document.getElementById('sound-btn-ui');
 soundBtn.addEventListener('click', () => {
     soundEnabled = !soundEnabled;
-    if(soundEnabled) { soundBtn.innerText = '🔊'; soundBtn.classList.remove('muted'); if(audioCtx.state === 'suspended') audioCtx.resume(); } 
-    else { soundBtn.innerText = '🔇'; soundBtn.classList.add('muted'); }
+    if(soundEnabled) { 
+        soundBtn.innerText = '🔊'; 
+        soundBtn.classList.remove('muted'); 
+        if(audioCtx.state === 'suspended') audioCtx.resume(); 
+    } else { 
+        soundBtn.innerText = '🔇'; 
+        soundBtn.classList.add('muted'); 
+    }
 });
 
 function playSound(type) {
@@ -80,11 +97,14 @@ function playSound(type) {
 }
 
 const player = {
-    x: canvas.width / 2, y: canvas.height - 120,
+    x: canvas.width / 2, y: canvas.height - 180,
     width: 60, height: 70, 
     vx: 0, vy: 0,
     baseAcceleration: 1.8, friction: 0.85, baseMaxSpeed: 8
 };
+
+// Pehli baar call karna taaki initialize ho jaye
+resize();
 
 let lasers = [], enemies = [], particles = [], stars = [], nebulas = [], powerUps = [], bossLasers = [];
 
@@ -120,18 +140,27 @@ window.addEventListener('keyup', (e) => {
     if (e.code === 'Space') keys.space = false;
 });
 
-const bindTouch = (id, keyAction) => {
+// 🌟 Mobile/Mouse Multi-Click Logic Fix 🌟
+const bindControl = (id, keyAction) => {
     const btn = document.getElementById(id);
-    btn.addEventListener('touchstart', (e) => { e.preventDefault(); keyAction(true); });
-    btn.addEventListener('touchend', (e) => { e.preventDefault(); keyAction(false); });
-    btn.addEventListener('mousedown', () => keyAction(true));
-    btn.addEventListener('mouseup', () => keyAction(false));
+    if(!btn) return;
+    
+    // Real Touch Support
+    btn.addEventListener('touchstart', (e) => { e.preventDefault(); keyAction(true); }, {passive: false});
+    btn.addEventListener('touchend', (e) => { e.preventDefault(); keyAction(false); }, {passive: false});
+    
+    // Inspect Mode Mouse Support
+    btn.addEventListener('mousedown', (e) => { keyAction(true); });
+    btn.addEventListener('mouseup', (e) => { keyAction(false); });
+    btn.addEventListener('mouseleave', (e) => { keyAction(false); });
 };
-bindTouch('btn-left', (val) => keys.left = val);
-bindTouch('btn-right', (val) => keys.right = val);
-bindTouch('btn-up', (val) => keys.up = val);
-bindTouch('btn-down', (val) => keys.down = val);
-bindTouch('btn-fire', (val) => keys.space = val); 
+
+bindControl('btn-left', (val) => keys.left = val);
+bindControl('btn-right', (val) => keys.right = val);
+bindControl('btn-up', (val) => keys.up = val);
+bindControl('btn-down', (val) => keys.down = val);
+bindControl('btn-fire', (val) => keys.space = val); 
+
 document.getElementById('pause-btn-ui').addEventListener('click', togglePause);
 
 function togglePause() {
@@ -185,32 +214,18 @@ function spawnBoss() {
     bossActive = true; 
     bossUi.style.display = 'block';
     bossCount++; 
-
     enemies.forEach(e => createExplosion(e.x, e.y, e.type==='alien' ? '#ff0055' : '#888', 10));
     enemies = [];
-
     let maxHP = 150 + (bossCount * 50);
     let colors = ['#ff0055', '#00ff66', '#ffaa00', '#ffffff']; 
     let bossColor = colors[(bossCount - 1) % colors.length];
-
-    bossNameLabel.style.color = bossColor;
-    bossNameLabel.style.textShadow = `0 0 15px ${bossColor}`;
-    bossHealthFill.style.background = bossColor;
-    bossHealthFill.style.boxShadow = `0 0 15px ${bossColor}`;
+    bossNameLabel.style.color = bossColor; bossNameLabel.style.textShadow = `0 0 15px ${bossColor}`;
+    bossHealthFill.style.background = bossColor; bossHealthFill.style.boxShadow = `0 0 15px ${bossColor}`;
     bossBarBorder.style.borderColor = bossColor;
-
-    boss = {
-        x: canvas.width / 2, y: -100, width: 180, height: 80,
-        hp: maxHP, maxHp: maxHP, 
-        vx: 4 + (bossCount * 0.8), 
-        vy: 2, hitFlash: 0,
-        color: bossColor
-    };
-
+    boss = { x: canvas.width / 2, y: -100, width: 180, height: 80, hp: maxHP, maxHp: maxHP, vx: 4 + (bossCount * 0.8), vy: 2, hitFlash: 0, color: bossColor };
     playSound('bossHit'); 
     levelUpMsg.innerText = `⚠️ MOTHERSHIP MK-${bossCount} DETECTED ⚠️`;
-    levelUpMsg.style.color = bossColor;
-    levelUpMsg.classList.add('show'); triggerScreenShake(15);
+    levelUpMsg.style.color = bossColor; levelUpMsg.classList.add('show'); triggerScreenShake(15);
     setTimeout(() => { levelUpMsg.classList.remove('show'); levelUpMsg.style.color = '#ffaa00'; }, 3000);
 }
 
@@ -248,7 +263,7 @@ function resetGameState() {
     bossActive = false; boss = null; bossCount = 0; bossUi.style.display = 'none';
     uiScore.innerText = score; updateHealthUI(); uiLevel.innerText = level;
     lasers = []; enemies = []; particles = []; powerUps = []; bossLasers = [];
-    player.x = canvas.width / 2; player.y = canvas.height - 120; player.vx = 0; player.vy = 0;
+    player.x = canvas.width / 2; player.y = canvas.height - 180; player.vx = 0; player.vy = 0;
     powerupAlert.style.opacity = 0;
     gameActive = true; isPaused = false;
 }
@@ -388,7 +403,6 @@ function animate() {
         }
     }
 
-    // DRAWING logic remains the same
     ctx.fillStyle = '#020205'; ctx.fillRect(0, 0, canvas.width, canvas.height);
     ctx.save(); ctx.translate(dx, dy); 
 
@@ -433,7 +447,8 @@ function animate() {
         ctx.save(); ctx.translate(e.x, e.y);
         if (e.type === 'alien') {
             ctx.shadowBlur = 15; ctx.shadowColor = '#ff0055'; ctx.fillStyle = '#1a0011'; ctx.strokeStyle = '#ff0055'; ctx.lineWidth = 2;
-            ctx.beginPath(); ctx.moveTo(0, e.size); ctx.lineTo(e.size, -e.size); ctx.lineTo(e.size/2, -e.size/2); ctx.lineTo(0, -e.size*0.8); ctx.lineTo(-e.size/2, -e.size/2); ctx.lineTo(-e.size, -e.size); ctx.closePath(); ctx.fill(); ctx.stroke();
+            ctx.beginPath(); ctx.moveTo(0, e.size); ctx.lineTo(e.size, -e.size); ctx.lineTo(e.size/2, -e.size/2); ctx.lineTo(0, -e.size*0.8); ctx.lineTo(-e.size/2, -e.size/2); ctx.lineTo(-e.size, -e.size); ctx.closePath(); 
+            ctx.fill(); ctx.stroke();
             ctx.fillStyle = '#ffaaaa'; ctx.shadowColor = '#ff0000'; ctx.beginPath(); ctx.arc(0, e.size/4, e.size/4, 0, Math.PI*2); ctx.fill();
         } else if (e.type === 'asteroid') {
             if(!isPaused) e.angle += e.rotSpeed; ctx.rotate(e.angle);
@@ -456,8 +471,10 @@ function animate() {
             let thrustPower = keys.up ? 25 : 10; let flicker = Math.random() * 15;
             let flameColor = (weaponLevel === 2) ? '#ffff00' : '#00f3ff';
             ctx.shadowBlur = 15; ctx.shadowColor = flameColor; ctx.fillStyle = flameColor; 
-            ctx.beginPath(); ctx.moveTo(-12, player.height/3); ctx.lineTo(-4, player.height/3); ctx.lineTo(-8, player.height/3 + thrustPower + flicker); ctx.closePath(); ctx.fill();
-            ctx.beginPath(); ctx.moveTo(4, player.height/3); ctx.lineTo(12, player.height/3); ctx.lineTo(8, player.height/3 + thrustPower + flicker); ctx.closePath(); ctx.fill();
+            ctx.beginPath(); ctx.moveTo(-12, player.height/3); ctx.lineTo(-4, player.height/3);
+            ctx.lineTo(-8, player.height/3 + thrustPower + flicker); ctx.closePath(); ctx.fill();
+            ctx.beginPath(); ctx.moveTo(4, player.height/3); ctx.lineTo(12, player.height/3);
+            ctx.lineTo(8, player.height/3 + thrustPower + flicker); ctx.closePath(); ctx.fill();
         }
         let bodyGrad = ctx.createLinearGradient(-15, 0, 15, 0); bodyGrad.addColorStop(0, '#1a1a24'); bodyGrad.addColorStop(0.5, '#4a4a5a'); bodyGrad.addColorStop(1, '#1a1a24');
         ctx.fillStyle = bodyGrad; ctx.beginPath(); ctx.moveTo(0, -player.height/2 - 10); ctx.lineTo(30 * rightWingScale, player.height/3); ctx.lineTo(12, player.height/4); ctx.lineTo(-12, player.height/4); ctx.lineTo(-30 * leftWingScale, player.height/3); ctx.closePath(); ctx.fill();
@@ -468,5 +485,3 @@ function animate() {
     }
     ctx.restore(); 
 }
-
-window.addEventListener('resize', () => { canvas.width = window.innerWidth; canvas.height = window.innerHeight; if (player.y > canvas.height) player.y = canvas.height - 120; if (player.x > canvas.width) player.x = canvas.width / 2; });
